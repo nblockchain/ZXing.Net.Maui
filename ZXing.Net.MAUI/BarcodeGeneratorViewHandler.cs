@@ -32,7 +32,7 @@ namespace ZXing.Net.Maui
 			[nameof(IBarcodeGeneratorView.Value)] = MapUpdateBarcode,
 			[nameof(IBarcodeGeneratorView.ForegroundColor)] = MapUpdateBarcode,
 			[nameof(IBarcodeGeneratorView.BackgroundColor)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.Margin)] = MapUpdateBarcode,
+			[nameof(IBarcodeGeneratorView.BarcodeMargin)] = MapUpdateBarcode,
 			[nameof(IBarcodeGeneratorView.CharacterSet)] = MapUpdateBarcode,
 		};
 
