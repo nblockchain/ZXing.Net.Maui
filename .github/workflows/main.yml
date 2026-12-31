@@ -31,8 +31,6 @@ jobs:
 
     - name: Build
       run: dotnet build --configuration Release --verbosity normal
-   # - name: Test
-   #   run: dotnet test --configuration Release
     - name: Package NuGets
       shell: pwsh
       run: |
@@ -59,9 +57,36 @@ jobs:
         name: NuGet
         path: ./artifacts
 
+  linux-tests:
+    name: Test on Linux (GTK4)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install GTK4 and virtual display
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-1 xvfb xauth
+      # Build only the neutral target without mobile workloads. Run this test in
+      # its own process so no earlier test can initialize GdkPixbuf first.
+      - name: Test concurrent initialization without a display
+        run: >-
+          dotnet test ZXing.Net.MAUI.Tests -c Release -f net10.0
+          -p:TargetFrameworks=net10.0 -p:UseMaui=false -warnaserror:NU1603
+          --filter FullyQualifiedName~ConcurrentGeneration
+          -- RunConfiguration.TreatNoTestsAsError=true
+      - name: Run all tests including GTK view handlers
+        env:
+          RUN_GTK_RUNTIME_TESTS: '1'
+        run: >-
+          xvfb-run -a dotnet test ZXing.Net.MAUI.Tests -c Release -f net10.0 --no-build
+          -- RunConfiguration.TreatNoTestsAsError=true
+
   publish:
     name: Publish
-    needs: build
+    needs: [build, linux-tests]
     runs-on: windows-latest
     if: github.event_name == 'release'
     steps:
