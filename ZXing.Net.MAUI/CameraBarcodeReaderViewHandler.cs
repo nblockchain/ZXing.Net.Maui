@@ -6,25 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Handlers;
-#if GTK
-using Microsoft.Maui.Platforms.Linux.Gtk4.Handlers;
-#endif
 
 #nullable enable
 
 namespace ZXing.Net.Maui
 {
-#if GTK
-    public partial class CameraBarcodeReaderViewHandler : GtkViewHandler<ICameraBarcodeReaderView, NativePlatformCameraPreviewView>
-#else
     public partial class CameraBarcodeReaderViewHandler : ViewHandler<ICameraBarcodeReaderView, NativePlatformCameraPreviewView>
-#endif
     {
-        public static PropertyMapper<ICameraBarcodeReaderView, CameraBarcodeReaderViewHandler> CameraBarcodeReaderViewMapper = new(
-#if GTK
-            ViewMapper
-#endif
-        )
+        public static PropertyMapper<ICameraBarcodeReaderView, CameraBarcodeReaderViewHandler> CameraBarcodeReaderViewMapper = new()
         {
             [nameof(ICameraBarcodeReaderView.Options)] = MapOptions,
             [nameof(ICameraBarcodeReaderView.IsDetecting)] = MapIsDetecting,
@@ -32,9 +21,7 @@ namespace ZXing.Net.Maui
             [nameof(ICameraBarcodeReaderView.CameraLocation)] = (handler, virtualView) => handler.cameraManager?.UpdateCameraLocation(virtualView.CameraLocation),
             [nameof(ICameraBarcodeReaderView.SelectedCamera)] = (handler, virtualView) => handler.cameraManager?.UpdateSelectedCamera(virtualView.SelectedCamera),
             [nameof(ICameraBarcodeReaderView.ZoomFactor)] = (handler, virtualView) => handler.cameraManager?.UpdateZoomFactor(virtualView.ZoomFactor),
-#if !GTK
             [nameof(IView.Visibility)] = MapVisibility
-#endif
         };
 
         public static CommandMapper<ICameraBarcodeReaderView, CameraBarcodeReaderViewHandler> CameraBarcodeReaderCommandMapper = new()

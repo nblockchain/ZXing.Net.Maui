@@ -43,11 +43,7 @@ namespace ZXing.Net.Maui
 
 			cancellationToken.ThrowIfCancellationRequested();
 
-#if GTK
-			using var image = Generate(value, options);
-#else
 			var image = Generate(value, options);
-#endif
 			await WriteImageToStreamAsync(image, stream, imageOptions ?? BarcodeImageOptions.Default, cancellationToken)
 				.ConfigureAwait(false);
 		}
@@ -62,11 +58,7 @@ namespace ZXing.Net.Maui
 			ArgumentException.ThrowIfNullOrEmpty(filePath);
 			cancellationToken.ThrowIfCancellationRequested();
 
-#if GTK
-			using var image = Generate(value, options);
-#else
 			var image = Generate(value, options);
-#endif
 			var directory = Path.GetDirectoryName(filePath);
 
 			if (!string.IsNullOrEmpty(directory))

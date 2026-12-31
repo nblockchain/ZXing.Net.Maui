@@ -1,9 +1,6 @@
 ﻿using Microsoft.Maui;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Handlers;
-#if GTK
-using Microsoft.Maui.Platforms.Linux.Gtk4.Handlers;
-#endif
 using System;
 using System.Runtime.Versioning;
 
@@ -11,25 +8,15 @@ using System.Runtime.Versioning;
 
 namespace ZXing.Net.Maui
 {
-#if GTK
-	public partial class CameraViewHandler : GtkViewHandler<ICameraView, NativePlatformCameraPreviewView>
-#else
 	public partial class CameraViewHandler : ViewHandler<ICameraView, NativePlatformCameraPreviewView>
-#endif
 	{
-		public static PropertyMapper<ICameraView, CameraViewHandler> CameraViewMapper = new(
-#if GTK
-			ViewMapper
-#endif
-		)
+		public static PropertyMapper<ICameraView, CameraViewHandler> CameraViewMapper = new()
 		{
 			[nameof(ICameraView.IsTorchOn)] = (handler, virtualView) => handler.cameraManager?.UpdateTorch(virtualView.IsTorchOn),
 			[nameof(ICameraView.CameraLocation)] = (handler, virtualView) => handler.cameraManager?.UpdateCameraLocation(virtualView.CameraLocation),
 			[nameof(ICameraView.SelectedCamera)] = (handler, virtualView) => handler.cameraManager?.UpdateSelectedCamera(virtualView.SelectedCamera),
 			[nameof(ICameraView.ZoomFactor)] = (handler, virtualView) => handler.cameraManager?.UpdateZoomFactor(virtualView.ZoomFactor),
-#if !GTK
 			[nameof(IView.Visibility)] = MapVisibility
-#endif
 		};
 
 		public static CommandMapper<ICameraView, CameraViewHandler> CameraCommandMapper = new()

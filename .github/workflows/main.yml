@@ -50,7 +50,11 @@ jobs:
         Write-Host "Packing ZXing.Net.MAUI.Controls..."
         dotnet pack --output ./artifacts --configuration Release --no-build --verbosity normal -p:Version=$VERSION -p:PackageVersion=$VERSION ./ZXing.Net.MAUI.Controls/ZXing.Net.MAUI.Controls.csproj
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        
+
+        Write-Host "Packing ZXing.Net.MAUI.Gtk4..."
+        dotnet pack --output ./artifacts --configuration Release --no-build --verbosity normal -p:Version=$VERSION -p:PackageVersion=$VERSION ./ZXing.Net.MAUI.Gtk4/ZXing.Net.MAUI.Gtk4.csproj
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
     - name: Artifacts
       uses: actions/upload-artifact@v4
       with:
@@ -77,6 +81,10 @@ jobs:
           -p:TargetFrameworks=net10.0 -p:UseMaui=false -warnaserror:NU1603
           --filter FullyQualifiedName~ConcurrentGeneration
           -- RunConfiguration.TreatNoTestsAsError=true
+      - name: Check that the neutral projects restore without GTK dependencies
+        run: |
+          jq -se 'all(.[].libraries | keys[]; test("^(GirCore[.]|.*[.]Gtk4/)"; "i") | not)' \
+            ZXing.Net.MAUI/obj/project.assets.json ZXing.Net.MAUI.Controls/obj/project.assets.json
       - name: Run all tests including GTK view handlers
         env:
           RUN_GTK_RUNTIME_TESTS: '1'

@@ -1,9 +1,12 @@
+using System.Runtime.Versioning;
 using Microsoft.Maui.Graphics;
 using ZXing.Net.Maui;
+using ZXing.Net.Maui.Gtk4;
 using MauiBarcodeFormat = ZXing.Net.Maui.BarcodeFormat;
 
 namespace ZXing.Net.MAUI.Tests;
 
+[SupportedOSPlatform("linux")]
 [Collection("GTK")]
 public class GtkBarcodeImageTests
 {
@@ -19,11 +22,29 @@ public class GtkBarcodeImageTests
 		void Generate()
 		{
 			Assert.True(start.SignalAndWait(TimeSpan.FromSeconds(10)));
-			using var image = BarcodeGenerator.Generate(Value);
-			Assert.Equal(BarcodeGeneratorOptions.Default.Width, image.Width);
+			GtkBarcodeImages.Register();
+			using var pixbuf = BarcodeGenerator.Generate(Value).ToPixbuf();
+			Assert.Equal(BarcodeGeneratorOptions.Default.Width, pixbuf.Width);
 		}
 
 		await Task.WhenAll(Task.Run(Generate), Task.Run(Generate));
+	}
+
+	[Fact]
+	public async Task GeneratedImageCanBeReusedAfterDisposingItsPixbuf()
+	{
+		if (!OperatingSystem.IsLinux())
+			return;
+
+		GtkBarcodeImages.Register();
+		var image = await BarcodeGenerator.GenerateAsync(Value);
+		Assert.IsNotAssignableFrom<IDisposable>(image);
+
+		using (var first = image.ToPixbuf())
+			Assert.Equal(BarcodeGeneratorOptions.Default.Width, first.Width);
+
+		using var second = image.ToPixbuf();
+		Assert.Equal(BarcodeGeneratorOptions.Default.Width, second.Width);
 	}
 
 	[Fact]
@@ -32,6 +53,7 @@ public class GtkBarcodeImageTests
 		if (!OperatingSystem.IsLinux())
 			return;
 
+		GtkBarcodeImages.Register();
 		var path = Path.GetTempFileName();
 		try
 		{
@@ -53,10 +75,10 @@ public class GtkBarcodeImageTests
 	[InlineData(MauiBarcodeFormat.Code128, BarcodeImageFormat.Png, false)]
 	public async Task GeneratedImageCanBeDecoded(MauiBarcodeFormat format, BarcodeImageFormat imageFormat, bool transparent)
 	{
-		// The net10.0 target only has an image implementation on Linux
 		if (!OperatingSystem.IsLinux())
 			return;
 
+		GtkBarcodeImages.Register();
 		using var stream = new MemoryStream();
 		await BarcodeGenerator.WriteToStreamAsync(
 			Value,

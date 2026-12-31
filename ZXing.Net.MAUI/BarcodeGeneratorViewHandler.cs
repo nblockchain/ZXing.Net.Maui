@@ -1,9 +1,6 @@
 using Microsoft.Maui;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Handlers;
-#if GTK
-using Microsoft.Maui.Platforms.Linux.Gtk4.Handlers;
-#endif
 using System.Linq;
 using System;
 using ZXing;
@@ -12,28 +9,24 @@ using ZXing;
 
 namespace ZXing.Net.Maui
 {
-#if GTK
-	public partial class BarcodeGeneratorViewHandler : GtkViewHandler<IBarcodeGeneratorView, NativePlatformImageView>
-#else
 	public partial class BarcodeGeneratorViewHandler : ViewHandler<IBarcodeGeneratorView, NativePlatformImageView>
-#endif
 	{
 		Size desiredSize;
 		readonly BarcodeWriter writer;
 
-		public static PropertyMapper<IBarcodeGeneratorView, BarcodeGeneratorViewHandler> BarcodeGeneratorViewMapper = new(
-#if GTK
-			// Handles the properties shared by all views, such as IsVisible and Opacity
-			ViewMapper
-#endif
-		)
+		public static PropertyMapper<IBarcodeGeneratorView, BarcodeGeneratorViewHandler> BarcodeGeneratorViewMapper =
+			CreateMapper<BarcodeGeneratorViewHandler>(MapUpdateBarcode);
+
+		internal static PropertyMapper<IBarcodeGeneratorView, THandler> CreateMapper<THandler>(
+			Action<THandler, IBarcodeGeneratorView> update, params IPropertyMapper[] chained)
+			where THandler : IElementHandler => new(chained)
 		{
-			[nameof(IBarcodeGeneratorView.Format)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.Value)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.ForegroundColor)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.BackgroundColor)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.BarcodeMargin)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.CharacterSet)] = MapUpdateBarcode,
+			[nameof(IBarcodeGeneratorView.Format)] = update,
+			[nameof(IBarcodeGeneratorView.Value)] = update,
+			[nameof(IBarcodeGeneratorView.ForegroundColor)] = update,
+			[nameof(IBarcodeGeneratorView.BackgroundColor)] = update,
+			[nameof(IBarcodeGeneratorView.BarcodeMargin)] = update,
+			[nameof(IBarcodeGeneratorView.CharacterSet)] = update,
 		};
 
 		public BarcodeGeneratorViewHandler() : base(BarcodeGeneratorViewMapper)
@@ -69,11 +62,6 @@ namespace ZXing.Net.Maui
 			return imageView;
 #elif WINDOWS
             return new NativePlatformImageView();
-#elif GTK
-			var picture = Gtk.Picture.New();
-			picture.SetCanShrink(true);
-			picture.SetContentFit(Gtk.ContentFit.Contain);
-			return picture;
 #else
 			throw new NotImplementedException();
 #endif
@@ -86,24 +74,27 @@ namespace ZXing.Net.Maui
 			UpdateBarcode();
 		}
 
-		void UpdateBarcode()
+		internal static NativePlatformImage? RenderBarcode(BarcodeWriter writer, IBarcodeGeneratorView view, Size desiredSize)
 		{
-			writer.Format = VirtualView.Format.ToZXingList().FirstOrDefault();
+			writer.Format = view.Format.ToZXingList().FirstOrDefault();
 			writer.Options.Width = (int)desiredSize.Width;
 			writer.Options.Height = (int)desiredSize.Height;
-			writer.Options.Margin = VirtualView.BarcodeMargin;
-			writer.ForegroundColor = VirtualView.ForegroundColor;
-			writer.BackgroundColor = VirtualView.BackgroundColor;
+			writer.Options.Margin = view.BarcodeMargin;
+			writer.ForegroundColor = view.ForegroundColor;
+			writer.BackgroundColor = view.BackgroundColor;
 
-			if (string.IsNullOrEmpty(VirtualView.CharacterSet))
+			if (string.IsNullOrEmpty(view.CharacterSet))
 				writer.Options.Hints.Remove(EncodeHintType.CHARACTER_SET);
 			else
-				writer.Options.Hints[EncodeHintType.CHARACTER_SET] = VirtualView.CharacterSet;
+				writer.Options.Hints[EncodeHintType.CHARACTER_SET] = view.CharacterSet;
 
 			// Independent bindings can supply the value before the format.
-			NativePlatformImage? image = null;
-			if (writer.Format != default && !string.IsNullOrEmpty(VirtualView.Value))
-				image = writer.Write(VirtualView.Value);
+			return writer.Format == default || string.IsNullOrEmpty(view.Value) ? null : writer.Write(view.Value);
+		}
+
+		void UpdateBarcode()
+		{
+			var image = RenderBarcode(writer, VirtualView, desiredSize);
 
 #if IOS || MACCATALYST
 			PlatformView.Image = image;
@@ -111,24 +102,10 @@ namespace ZXing.Net.Maui
 			PlatformView.SetImageBitmap(image);
 #elif WINDOWS
             PlatformView.Source = image;
-#elif GTK
-			using var texture = image is null ? null : Gdk.Texture.NewForPixbuf(image);
-			PlatformView.SetPaintable(texture);
-			image?.Dispose();
 #endif
 		}
 
 		public static void MapUpdateBarcode(BarcodeGeneratorViewHandler handler, IBarcodeGeneratorView barcodeGeneratorView)
-		{
-#if GTK
-			// Let Gtk.Picture measure the barcode at its natural aspect ratio, not
-			// the size previously allocated to an empty (or different) barcode.
-			handler.desiredSize = Size.Zero;
-#endif
-			handler.UpdateBarcode();
-#if GTK
-			barcodeGeneratorView.InvalidateMeasure();
-#endif
-		}
+			=> handler.UpdateBarcode();
 	}
 }

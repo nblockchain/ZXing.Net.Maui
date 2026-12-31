@@ -8,6 +8,8 @@ The successor to ZXing.Net.Mobile: barcode scanning and generation for .NET MAUI
 
 ### Install ZXing.Net.MAUI
 
+For Linux, follow the [GTK4 setup](#linux-gtk4) instead of the two steps below.
+
 1. Install [ZXing.Net.Maui.Controls](https://www.nuget.org/packages/ZXing.Net.Maui.Controls) NuGet package on your .NET MAUI application
 
 1. Make sure to initialize the plugin first in your `MauiProgram.cs`, see below
@@ -72,22 +74,24 @@ Make sure that you enter a clear and valid reason for your app to access the cam
 
 Windows is not supported at this time for barcode scanning. You can however use the barcode generation. No extra permissions are required for that.
 
-#### Linux (GTK)
+#### Linux (GTK4)
 
-Linux is supported through [Microsoft.Maui.Platforms.Linux.Gtk4](https://www.nuget.org/packages/Microsoft.Maui.Platforms.Linux.Gtk4), a GTK4 backend for .NET MAUI. Barcode generation and still-image decoding work, but camera scanning does not: `BarcodeScanning.IsSupported` returns `false` and the camera views stay empty. No extra permissions are required.
+In your `net10.0` Linux app project, reference **`ZXing.Net.MAUI.Gtk4`** and [Microsoft.Maui.Platforms.Linux.Gtk4](https://www.nuget.org/packages/Microsoft.Maui.Platforms.Linux.Gtk4). The add-on brings in the existing `ZXing.Net.Maui.Controls` package, so shared views and XAML do not change. Keep both GTK4 references in the Linux project: the core and Controls packages alone do not pull in GTK or GirCore.
 
-GTK support is part of the `net10.0` target, so reference `ZXing.Net.Maui.Controls` and `Microsoft.Maui.Platforms.Linux.Gtk4` from your `net10.0` Linux app project, then initialize the plugin as usual:
+Use `UseBarcodeReaderGtk4()` **instead of** `UseBarcodeReader()` in the Linux app:
 
 ```csharp
 using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
-using ZXing.Net.Maui.Controls;
-
-// ...
+using ZXing.Net.Maui.Gtk4;
 
 builder
     .UseMauiAppLinuxGtk4<App>()
-    .UseBarcodeReader();
+    .UseBarcodeReaderGtk4();
 ```
+
+This registers `BarcodeGeneratorView`, image generation and still-image decoding. Camera scanning is not supported: `BarcodeScanning.IsSupported` returns `false`, both camera views stay empty and no camera permission is requested.
+
+For **headless** generation or decoding, reference `ZXing.Net.MAUI.Gtk4` and call `GtkBarcodeImages.Register()` once before using `BarcodeGenerator` or `BarcodeReader`. This requires the native GdkPixbuf library, but not a display or a running MAUI application. `UseBarcodeReaderGtk4()` already does this for MAUI apps.
 
 For more information on permissions, see the [Microsoft Docs](https://docs.microsoft.com/dotnet/maui/platform-integration/appmodel/permissions).
 
@@ -156,7 +160,7 @@ foreach (var result in results ?? [])
 
 You can also decode directly from a file path with `BarcodeReader.DecodeFromFileAsync(...)`.
 
-EXIF orientation is respected before decoding when the platform image APIs expose it. The `net10.0` target decodes images with GdkPixbuf on Linux; on other operating systems, stream decoding there throws `PlatformNotSupportedException`.
+EXIF orientation is respected before decoding when the platform image APIs expose it. On plain `net10.0`, image operations require a registered backend such as [GTK4 on Linux](#linux-gtk4).
 
 Toggle Torch
 ```csharp
@@ -256,9 +260,18 @@ await BarcodeGenerator.WriteToStreamAsync(
   });
 ```
 
-`BarcodeGenerator.Generate(...)` and `GenerateAsync(...)` return the platform-native image type (`Bitmap` on Android, `UIImage` on iOS/MacCatalyst, `WriteableBitmap` on Windows, and `GdkPixbuf.Pixbuf` on Linux) if your app needs to display or process it directly. Image generation and writing are supported on Android, iOS, MacCatalyst, Windows, and Linux (GTK). On other operating systems, the `net10.0` target throws `PlatformNotSupportedException`.
+`BarcodeGenerator.Generate(...)` and `GenerateAsync(...)` return the platform-native image type on Android (`Bitmap`), iOS/MacCatalyst (`UIImage`) and Windows (`WriteableBitmap`).
 
-On Linux, dispose the `Pixbuf` returned by `Generate` or `GenerateAsync` when you are done with it. `WriteToStreamAsync` and `WriteToFileAsync` dispose their own images.
+On Linux, the returned `NativePlatformImage` holds managed pixels and needs no disposal. Each call to `ToPixbuf()` creates a new `GdkPixbuf.Pixbuf` that you must dispose. `WriteToStreamAsync` and `WriteToFileAsync` handle this for you.
+
+```csharp
+using ZXing.Net.Maui;
+using ZXing.Net.Maui.Gtk4;
+
+GtkBarcodeImages.Register(); // Omit this if the app uses UseBarcodeReaderGtk4().
+var image = BarcodeGenerator.Generate("https://dotnet.microsoft.com");
+using var pixbuf = image.ToPixbuf();
+```
 
 ### Character Encoding
 

@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ZXing.Net.MAUI\ZXing.Net.MAUI.csproj" />
     <ProjectReference Include="..\ZXing.Net.MAUI.Controls\ZXing.Net.MAUI.Controls.csproj" />
+    <ProjectReference Include="..\ZXing.Net.MAUI.Gtk4\ZXing.Net.MAUI.Gtk4.csproj" />
   </ItemGroup>
 
   <ItemGroup>
