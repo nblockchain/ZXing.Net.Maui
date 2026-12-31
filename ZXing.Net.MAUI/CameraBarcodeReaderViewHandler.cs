@@ -6,12 +6,19 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Handlers;
+#if GTK
+using Microsoft.Maui.Platforms.Linux.Gtk4.Handlers;
+#endif
 
 #nullable enable
 
 namespace ZXing.Net.Maui
 {
+#if GTK
+    public partial class CameraBarcodeReaderViewHandler : GtkViewHandler<ICameraBarcodeReaderView, NativePlatformCameraPreviewView>
+#else
     public partial class CameraBarcodeReaderViewHandler : ViewHandler<ICameraBarcodeReaderView, NativePlatformCameraPreviewView>
+#endif
     {
         public static PropertyMapper<ICameraBarcodeReaderView, CameraBarcodeReaderViewHandler> CameraBarcodeReaderViewMapper = new()
         {

@@ -1,6 +1,9 @@
 using Microsoft.Maui;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Handlers;
+#if GTK
+using Microsoft.Maui.Platforms.Linux.Gtk4.Handlers;
+#endif
 using System.Linq;
 using System;
 using ZXing;
@@ -9,12 +12,21 @@ using ZXing;
 
 namespace ZXing.Net.Maui
 {
+#if GTK
+	public partial class BarcodeGeneratorViewHandler : GtkViewHandler<IBarcodeGeneratorView, NativePlatformImageView>
+#else
 	public partial class BarcodeGeneratorViewHandler : ViewHandler<IBarcodeGeneratorView, NativePlatformImageView>
+#endif
 	{
 		Size desiredSize;
 		readonly BarcodeWriter writer;
 
-		public static PropertyMapper<IBarcodeGeneratorView, BarcodeGeneratorViewHandler> BarcodeGeneratorViewMapper = new()
+		public static PropertyMapper<IBarcodeGeneratorView, BarcodeGeneratorViewHandler> BarcodeGeneratorViewMapper = new(
+#if GTK
+			// Handles the properties shared by all views, such as IsVisible and Opacity
+			ViewMapper
+#endif
+		)
 		{
 			[nameof(IBarcodeGeneratorView.Format)] = MapUpdateBarcode,
 			[nameof(IBarcodeGeneratorView.Value)] = MapUpdateBarcode,
@@ -57,6 +69,11 @@ namespace ZXing.Net.Maui
 			return imageView;
 #elif WINDOWS
             return new NativePlatformImageView();
+#elif GTK
+			var picture = Gtk.Picture.New();
+			picture.SetCanShrink(true);
+			picture.SetContentFit(Gtk.ContentFit.Contain);
+			return picture;
 #else
 			throw new NotImplementedException();
 #endif
@@ -94,6 +111,10 @@ namespace ZXing.Net.Maui
 			PlatformView.SetImageBitmap(image);
 #elif WINDOWS
             PlatformView.Source = image;
+#elif GTK
+			using var texture = image is null ? null : Gdk.Texture.NewForPixbuf(image);
+			PlatformView.SetPaintable(texture);
+			image?.Dispose();
 #endif
 		}
 

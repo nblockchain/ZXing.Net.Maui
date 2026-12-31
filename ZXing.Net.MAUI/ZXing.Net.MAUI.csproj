@@ -20,6 +20,11 @@
 		<IsPackable>true</IsPackable>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == ''">
+		<DefineConstants>$(DefineConstants);GTK</DefineConstants>
+		<!-- Microsoft.Maui.Platforms.Linux.Gtk4 is annotated as Linux-only. Barcode images are guarded at runtime, and the handlers only run inside a Microsoft.Maui.Platforms.Linux.Gtk4 app. -->
+		<NoWarn>$(NoWarn);CA1416</NoWarn>
+	</PropertyGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<PackageReference Include="Xamarin.AndroidX.Camera.Camera2" Version="1.4.2.3" />
 		<PackageReference Include="Xamarin.AndroidX.Camera.Lifecycle" Version="1.4.2.3" />
@@ -89,5 +94,13 @@
 
 	<ItemGroup>
 	  <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.0" />
+	</ItemGroup>
+
+	<!-- Linux has no target platform of its own, so GTK support lives in the platform-neutral target. -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == ''">
+		<!-- Minimum version required by Microsoft.Maui.Platforms.Linux.Gtk4 -->
+		<PackageReference Update="Microsoft.Maui.Controls" Version="10.0.41" />
+		<!-- Keep Microsoft.Maui.Platforms.Linux.Gtk4's build assets (LINUX constants, resource globs, app packaging) out of projects that only consume this library. -->
+		<PackageReference Include="Microsoft.Maui.Platforms.Linux.Gtk4" Version="0.1.0-preview.19.26623.4" PrivateAssets="contentfiles;analyzers;build;buildTransitive" />
 	</ItemGroup>
 </Project>

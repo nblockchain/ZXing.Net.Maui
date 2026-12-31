@@ -72,6 +72,23 @@ Make sure that you enter a clear and valid reason for your app to access the cam
 
 Windows is not supported at this time for barcode scanning. You can however use the barcode generation. No extra permissions are required for that.
 
+#### Linux (GTK)
+
+Linux is supported through [Microsoft.Maui.Platforms.Linux.Gtk4](https://www.nuget.org/packages/Microsoft.Maui.Platforms.Linux.Gtk4), a GTK4 backend for .NET MAUI. Barcode generation and still-image decoding work, but camera scanning does not: `BarcodeScanning.IsSupported` returns `false` and the camera views stay empty. No extra permissions are required.
+
+GTK support is part of the `net10.0` target, so reference `ZXing.Net.Maui.Controls` and `Microsoft.Maui.Platforms.Linux.Gtk4` from your `net10.0` Linux app project, then initialize the plugin as usual:
+
+```csharp
+using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
+using ZXing.Net.Maui.Controls;
+
+// ...
+
+builder
+    .UseMauiAppLinuxGtk4<App>()
+    .UseBarcodeReader();
+```
+
 For more information on permissions, see the [Microsoft Docs](https://docs.microsoft.com/dotnet/maui/platform-integration/appmodel/permissions).
 
 ### Using ZXing.Net.Maui
@@ -117,7 +134,7 @@ cameraBarcodeReaderView.Options = new BarcodeReaderOptions
 
 ### Decode barcodes from image files or streams
 
-Still-image decoding is available on Android, iOS, MacCatalyst, and Windows without starting the camera. The same `BarcodeReaderOptions` used by the camera reader also apply to image streams.
+Still-image decoding is available on Android, iOS, MacCatalyst, Windows, and Linux (GTK) without starting the camera. The same `BarcodeReaderOptions` used by the camera reader also apply to image streams.
 
 ```csharp
 using ZXing.Net.Maui;
@@ -139,7 +156,7 @@ foreach (var result in results ?? [])
 
 You can also decode directly from a file path with `BarcodeReader.DecodeFromFileAsync(...)`.
 
-EXIF orientation is respected before decoding when the platform image APIs expose it. The neutral `net10.0` target does not include a platform image decoder, so stream decoding there throws `PlatformNotSupportedException`.
+EXIF orientation is respected before decoding when the platform image APIs expose it. The `net10.0` target decodes images with GdkPixbuf on Linux; on other operating systems, stream decoding there throws `PlatformNotSupportedException`.
 
 Toggle Torch
 ```csharp
@@ -239,7 +256,7 @@ await BarcodeGenerator.WriteToStreamAsync(
   });
 ```
 
-`BarcodeGenerator.Generate(...)` and `GenerateAsync(...)` return the platform-native image type (`Bitmap` on Android, `UIImage` on iOS/MacCatalyst, and `WriteableBitmap` on Windows) if your app needs to display or process it directly. Image generation and writing are supported on Android, iOS, MacCatalyst, and Windows; the plain `net10.0` target throws `PlatformNotSupportedException` because it has no platform image encoder.
+`BarcodeGenerator.Generate(...)` and `GenerateAsync(...)` return the platform-native image type (`Bitmap` on Android, `UIImage` on iOS/MacCatalyst, `WriteableBitmap` on Windows, and `GdkPixbuf.Pixbuf` on Linux) if your app needs to display or process it directly. Image generation and writing are supported on Android, iOS, MacCatalyst, Windows, and Linux (GTK). On other operating systems, the `net10.0` target throws `PlatformNotSupportedException`.
 
 ### Character Encoding
 
