@@ -201,7 +201,7 @@ protected void BarcodesDetected(object sender, BarcodeDetectionEventArgs e)
   ForegroundColor="DarkBlue"
   Value="https://dotnet.microsoft.com"
   Format="QrCode"
-  Margin="3" />
+  BarcodeMargin="3" />
 ```
 
 ### Programmatic Barcode Image Export
