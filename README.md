@@ -258,6 +258,8 @@ await BarcodeGenerator.WriteToStreamAsync(
 
 `BarcodeGenerator.Generate(...)` and `GenerateAsync(...)` return the platform-native image type (`Bitmap` on Android, `UIImage` on iOS/MacCatalyst, `WriteableBitmap` on Windows, and `GdkPixbuf.Pixbuf` on Linux) if your app needs to display or process it directly. Image generation and writing are supported on Android, iOS, MacCatalyst, Windows, and Linux (GTK). On other operating systems, the `net10.0` target throws `PlatformNotSupportedException`.
 
+On Linux, dispose the `Pixbuf` returned by `Generate` or `GenerateAsync` when you are done with it. `WriteToStreamAsync` and `WriteToFileAsync` dispose their own images.
+
 ### Character Encoding
 
 If you need to encode international characters (e.g., Chinese, Japanese, Arabic, or other non-ASCII characters), you can specify a character encoding using the `CharacterSet` property:
