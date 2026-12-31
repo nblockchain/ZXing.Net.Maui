@@ -1,6 +1,9 @@
 ﻿using Microsoft.Maui;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Handlers;
+#if GTK
+using Microsoft.Maui.Platforms.Linux.Gtk4.Handlers;
+#endif
 using System;
 using System.Runtime.Versioning;
 
@@ -8,7 +11,11 @@ using System.Runtime.Versioning;
 
 namespace ZXing.Net.Maui
 {
+#if GTK
+	public partial class CameraViewHandler : GtkViewHandler<ICameraView, NativePlatformCameraPreviewView>
+#else
 	public partial class CameraViewHandler : ViewHandler<ICameraView, NativePlatformCameraPreviewView>
+#endif
 	{
 		public static PropertyMapper<ICameraView, CameraViewHandler> CameraViewMapper = new()
 		{

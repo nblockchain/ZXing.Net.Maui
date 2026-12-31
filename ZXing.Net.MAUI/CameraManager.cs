@@ -99,8 +99,14 @@ namespace ZXing.Net.Maui
 			ApplyZoomFactor();
 		}
 
+#if GTK
+		// There is no camera support to ask permission for, and MAUI's neutral permission APIs throw
+		public static Task<bool> CheckPermissions()
+			=> Task.FromResult(false);
+#else
 		public static async Task<bool> CheckPermissions()
 			=> (await Permissions.RequestAsync<Permissions.Camera>()) == PermissionStatus.Granted;
+#endif
 
 		partial void ApplyCameraOptions();
 

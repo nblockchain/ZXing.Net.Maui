@@ -1,16 +1,25 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using GdkPixbuf;
 using Microsoft.Maui.Graphics;
 
 namespace ZXing.Net.Maui
 {
-    public class BarcodeWriter : BarcodeWriter<NativePlatformImage>
+    public class BarcodeWriter : BarcodeWriter<Pixbuf>, IBarcodeWriter
     {
-        public Color ForegroundColor { get; set; }
+        readonly BarcodePixbufRenderer pixbufRenderer;
 
-        public Color BackgroundColor { get; set; }
+        public BarcodeWriter()
+            => Renderer = (pixbufRenderer = new BarcodePixbufRenderer());
+
+        public Color ForegroundColor
+        {
+            get => pixbufRenderer.ForegroundColor;
+            set => pixbufRenderer.ForegroundColor = value;
+        }
+
+        public Color BackgroundColor
+        {
+            get => pixbufRenderer.BackgroundColor;
+            set => pixbufRenderer.BackgroundColor = value;
+        }
     }
 }
