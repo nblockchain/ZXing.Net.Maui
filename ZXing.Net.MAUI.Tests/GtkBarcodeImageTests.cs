@@ -8,6 +8,23 @@ public class GtkBarcodeImageTests
 {
 	const string Value = "HELLO-GTK";
 
+	[Fact]
+	public async Task ConcurrentGenerationWorksWithoutAGtkApplication()
+	{
+		if (!OperatingSystem.IsLinux())
+			return;
+
+		using var start = new Barrier(2);
+		void Generate()
+		{
+			Assert.True(start.SignalAndWait(TimeSpan.FromSeconds(10)));
+			using var image = BarcodeGenerator.Generate(Value);
+			Assert.Equal(BarcodeGeneratorOptions.Default.Width, image.Width);
+		}
+
+		await Task.WhenAll(Task.Run(Generate), Task.Run(Generate));
+	}
+
 	[Theory]
 	[InlineData(MauiBarcodeFormat.QrCode, BarcodeImageFormat.Png, false)]
 	[InlineData(MauiBarcodeFormat.QrCode, BarcodeImageFormat.Png, true)]
