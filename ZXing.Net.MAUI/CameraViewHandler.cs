@@ -17,13 +17,19 @@ namespace ZXing.Net.Maui
 	public partial class CameraViewHandler : ViewHandler<ICameraView, NativePlatformCameraPreviewView>
 #endif
 	{
-		public static PropertyMapper<ICameraView, CameraViewHandler> CameraViewMapper = new()
+		public static PropertyMapper<ICameraView, CameraViewHandler> CameraViewMapper = new(
+#if GTK
+			ViewMapper
+#endif
+		)
 		{
 			[nameof(ICameraView.IsTorchOn)] = (handler, virtualView) => handler.cameraManager?.UpdateTorch(virtualView.IsTorchOn),
 			[nameof(ICameraView.CameraLocation)] = (handler, virtualView) => handler.cameraManager?.UpdateCameraLocation(virtualView.CameraLocation),
 			[nameof(ICameraView.SelectedCamera)] = (handler, virtualView) => handler.cameraManager?.UpdateSelectedCamera(virtualView.SelectedCamera),
 			[nameof(ICameraView.ZoomFactor)] = (handler, virtualView) => handler.cameraManager?.UpdateZoomFactor(virtualView.ZoomFactor),
+#if !GTK
 			[nameof(IView.Visibility)] = MapVisibility
+#endif
 		};
 
 		public static CommandMapper<ICameraView, CameraViewHandler> CameraCommandMapper = new()
