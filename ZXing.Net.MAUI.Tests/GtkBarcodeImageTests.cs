@@ -26,6 +26,25 @@ public class GtkBarcodeImageTests
 		await Task.WhenAll(Task.Run(Generate), Task.Run(Generate));
 	}
 
+	[Fact]
+	public async Task ExportedFileCanBeDecoded()
+	{
+		if (!OperatingSystem.IsLinux())
+			return;
+
+		var path = Path.GetTempFileName();
+		try
+		{
+			await BarcodeGenerator.WriteToFileAsync(Value, path);
+			var results = await BarcodeReader.DecodeFromFileAsync(path);
+			Assert.Equal(Value, Assert.Single(results!).Value);
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
 	[Theory]
 	[InlineData(MauiBarcodeFormat.QrCode, BarcodeImageFormat.Png, false)]
 	[InlineData(MauiBarcodeFormat.QrCode, BarcodeImageFormat.Png, true)]
