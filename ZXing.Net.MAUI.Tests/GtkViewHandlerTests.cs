@@ -5,6 +5,7 @@ using Microsoft.Maui.Platform;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Platform;
 using ZXing.Net.Maui.Controls;
+using MauiBarcodeFormat = ZXing.Net.Maui.BarcodeFormat;
 
 namespace ZXing.Net.MAUI.Tests;
 
@@ -37,6 +38,28 @@ public class GtkViewHandlerTests
 			{
 				handler.DisconnectHandler();
 			}
+		}
+	}
+
+	[GtkFact]
+	public void ChangingBarcodeMarginUpdatesTheRenderedImage()
+	{
+		using var app = CreateApp();
+		var view = new BarcodeGeneratorView { Format = MauiBarcodeFormat.QrCode, Value = "HELLO-GTK", BarcodeMargin = 1 };
+		var handler = view.ToHandler(new GtkMauiContext(app.Services));
+		try
+		{
+			// Before layout, the QR code renders at one pixel per module.
+			var picture = Assert.IsType<Gtk.Picture>(handler.PlatformView);
+			int ImageWidth() => Assert.IsAssignableFrom<Gdk.Texture>(picture.GetPaintable()).GetWidth();
+
+			var originalWidth = ImageWidth();
+			view.BarcodeMargin = 4;
+			Assert.Equal(originalWidth + 6, ImageWidth());
+		}
+		finally
+		{
+			handler.DisconnectHandler();
 		}
 	}
 
