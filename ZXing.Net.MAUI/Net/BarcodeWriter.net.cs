@@ -1,25 +1,23 @@
-﻿using GdkPixbuf;
-using Microsoft.Maui.Graphics;
+﻿using Microsoft.Maui.Graphics;
+using ZXing.Common;
+using ZXing.Rendering;
 
 namespace ZXing.Net.Maui
 {
-    public class BarcodeWriter : BarcodeWriter<Pixbuf>, IBarcodeWriter
+    public class BarcodeWriter : BarcodeWriter<NativePlatformImage>, IBarcodeWriter
     {
-        readonly BarcodePixbufRenderer pixbufRenderer;
+        public BarcodeWriter() => Renderer = new ImageRenderer(this);
 
-        public BarcodeWriter()
-            => Renderer = (pixbufRenderer = new BarcodePixbufRenderer());
+        public Color ForegroundColor { get; set; } = Colors.Black;
+        public Color BackgroundColor { get; set; } = Colors.White;
 
-        public Color ForegroundColor
+        sealed class ImageRenderer(BarcodeWriter writer) : IBarcodeRenderer<NativePlatformImage>
         {
-            get => pixbufRenderer.ForegroundColor;
-            set => pixbufRenderer.ForegroundColor = value;
-        }
+            public NativePlatformImage Render(BitMatrix matrix, ZXing.BarcodeFormat format, string content)
+                => BarcodeImageBackend.Current.Render(matrix, writer.ForegroundColor, writer.BackgroundColor);
 
-        public Color BackgroundColor
-        {
-            get => pixbufRenderer.BackgroundColor;
-            set => pixbufRenderer.BackgroundColor = value;
+            public NativePlatformImage Render(BitMatrix matrix, ZXing.BarcodeFormat format, string content, EncodingOptions options)
+                => Render(matrix, format, content);
         }
     }
 }

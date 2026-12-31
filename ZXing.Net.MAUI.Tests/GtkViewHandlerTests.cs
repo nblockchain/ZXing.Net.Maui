@@ -1,10 +1,14 @@
 using System.Runtime.Versioning;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Hosting;
 using Microsoft.Maui.Platform;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Platform;
+using ZXing.Net.Maui;
 using ZXing.Net.Maui.Controls;
+using ZXing.Net.Maui.Gtk4;
+using MauiBarcodeReader = ZXing.Net.Maui.Readers.IBarcodeReader;
 using MauiBarcodeFormat = ZXing.Net.Maui.BarcodeFormat;
 
 namespace ZXing.Net.MAUI.Tests;
@@ -14,16 +18,22 @@ namespace ZXing.Net.MAUI.Tests;
 public class GtkViewHandlerTests
 {
 	[GtkFact]
-	public void CameraPlaceholdersRespectVisibilityAndInputTransparency()
+	public async Task CameraPlaceholdersRespectVisibilityAndInputTransparency()
 	{
 		using var app = CreateApp();
 		var context = new GtkMauiContext(app.Services);
+		Assert.False(BarcodeScanning.IsSupported);
 		foreach (var view in new View[] { new CameraView(), new CameraBarcodeReaderView() })
 		{
 			var handler = view.ToHandler(context);
 			try
 			{
 				var widget = Assert.IsAssignableFrom<Gtk.Widget>(handler.PlatformView);
+				((ICameraView)view).AutoFocus();
+				Assert.Empty(view is CameraView camera
+					? await camera.GetAvailableCameras()
+					: await ((CameraBarcodeReaderView)view).GetAvailableCameras());
+
 				view.IsVisible = false;
 				Assert.False(widget.GetVisible());
 
@@ -42,7 +52,7 @@ public class GtkViewHandlerTests
 	}
 
 	[GtkFact]
-	public void ChangingBarcodeMarginUpdatesTheRenderedImage()
+	public void BarcodePictureRespondsToMarginSizeAndValueChanges()
 	{
 		using var app = CreateApp();
 		var view = new BarcodeGeneratorView { Format = MauiBarcodeFormat.QrCode, Value = "HELLO-GTK", BarcodeMargin = 1 };
@@ -56,6 +66,11 @@ public class GtkViewHandlerTests
 			var originalWidth = ImageWidth();
 			view.BarcodeMargin = 4;
 			Assert.Equal(originalWidth + 6, ImageWidth());
+
+			view.Handler!.PlatformArrange(new Microsoft.Maui.Graphics.Rect(0, 0, 200, 200));
+			Assert.Equal(200, ImageWidth());
+			view.Value = string.Empty;
+			Assert.Null(picture.GetPaintable());
 		}
 		finally
 		{
@@ -63,11 +78,22 @@ public class GtkViewHandlerTests
 		}
 	}
 
+	[GtkFact]
+	public async Task AppRegistrationEnablesImageExportAndReaderService()
+	{
+		using var app = CreateApp();
+		var reader = app.Services.GetRequiredService<MauiBarcodeReader>();
+		using var stream = new MemoryStream();
+		await BarcodeGenerator.WriteToStreamAsync("GTK-SERVICE", stream);
+		stream.Position = 0;
+		Assert.Equal("GTK-SERVICE", Assert.Single(reader.Decode(stream)).Value);
+	}
+
 	static MauiApp CreateApp()
 	{
 		Gtk.Module.Initialize();
 		Gtk.Functions.Init();
-		return MauiApp.CreateBuilder().UseMauiAppLinuxGtk4<Application>().UseBarcodeReader().Build();
+		return MauiApp.CreateBuilder().UseMauiAppLinuxGtk4<Application>().UseBarcodeReaderGtk4().Build();
 	}
 }
 

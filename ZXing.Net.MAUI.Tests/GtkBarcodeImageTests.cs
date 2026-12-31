@@ -1,9 +1,12 @@
+using System.Runtime.Versioning;
 using Microsoft.Maui.Graphics;
 using ZXing.Net.Maui;
+using ZXing.Net.Maui.Gtk4;
 using MauiBarcodeFormat = ZXing.Net.Maui.BarcodeFormat;
 
 namespace ZXing.Net.MAUI.Tests;
 
+[SupportedOSPlatform("linux")]
 [Collection("GTK")]
 public class GtkBarcodeImageTests
 {
@@ -19,8 +22,9 @@ public class GtkBarcodeImageTests
 		void Generate()
 		{
 			Assert.True(start.SignalAndWait(TimeSpan.FromSeconds(10)));
+			GtkBarcodeImages.Register();
 			using var image = BarcodeGenerator.Generate(Value);
-			Assert.Equal(BarcodeGeneratorOptions.Default.Width, image.Width);
+			Assert.Equal(BarcodeGeneratorOptions.Default.Width, image.AsPixbuf().Width);
 		}
 
 		await Task.WhenAll(Task.Run(Generate), Task.Run(Generate));
@@ -32,6 +36,7 @@ public class GtkBarcodeImageTests
 		if (!OperatingSystem.IsLinux())
 			return;
 
+		GtkBarcodeImages.Register();
 		var path = Path.GetTempFileName();
 		try
 		{
@@ -53,10 +58,10 @@ public class GtkBarcodeImageTests
 	[InlineData(MauiBarcodeFormat.Code128, BarcodeImageFormat.Png, false)]
 	public async Task GeneratedImageCanBeDecoded(MauiBarcodeFormat format, BarcodeImageFormat imageFormat, bool transparent)
 	{
-		// The net10.0 target only has an image implementation on Linux
 		if (!OperatingSystem.IsLinux())
 			return;
 
+		GtkBarcodeImages.Register();
 		using var stream = new MemoryStream();
 		await BarcodeGenerator.WriteToStreamAsync(
 			Value,

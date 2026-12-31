@@ -43,7 +43,7 @@ namespace ZXing.Net.Maui
 
 			cancellationToken.ThrowIfCancellationRequested();
 
-#if GTK
+#if !(ANDROID || IOS || MACCATALYST || WINDOWS)
 			using var image = Generate(value, options);
 #else
 			var image = Generate(value, options);
@@ -62,7 +62,7 @@ namespace ZXing.Net.Maui
 			ArgumentException.ThrowIfNullOrEmpty(filePath);
 			cancellationToken.ThrowIfCancellationRequested();
 
-#if GTK
+#if !(ANDROID || IOS || MACCATALYST || WINDOWS)
 			using var image = Generate(value, options);
 #else
 			var image = Generate(value, options);
