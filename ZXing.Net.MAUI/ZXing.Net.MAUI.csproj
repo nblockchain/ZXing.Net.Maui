@@ -20,6 +20,11 @@
 		<IsPackable>true</IsPackable>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == ''">
+		<DefineConstants>$(DefineConstants);GTK</DefineConstants>
+		<!-- LiMa is annotated as Linux-only. Barcode images are guarded at runtime, and the handlers only run inside a LiMa app. -->
+		<NoWarn>$(NoWarn);CA1416</NoWarn>
+	</PropertyGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<PackageReference Include="Xamarin.AndroidX.Camera.Camera2" Version="1.4.2.3" />
 		<PackageReference Include="Xamarin.AndroidX.Camera.Lifecycle" Version="1.4.2.3" />
@@ -89,5 +94,13 @@
 
 	<ItemGroup>
 	  <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.0" />
+	</ItemGroup>
+
+	<!-- Linux has no target platform of its own, so GTK support lives in the platform-neutral target. -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == ''">
+		<!-- Minimum version required by LiMa -->
+		<PackageReference Update="Microsoft.Maui.Controls" Version="10.0.41" />
+		<!-- Keep LiMa's build assets (LINUX constants, resource globs, app packaging) out of projects that only consume this library. -->
+		<PackageReference Include="LiMa" Version="0.0.1--date20261230-0524.git-f648707" PrivateAssets="contentfiles;analyzers;build;buildTransitive" />
 	</ItemGroup>
 </Project>

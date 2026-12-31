@@ -31,4 +31,10 @@
 	<ItemGroup>
 	  <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.0" />
 	</ItemGroup>
+
+	<!-- Linux has no target platform of its own, so GTK support lives in the platform-neutral target. -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == ''">
+		<!-- Minimum version required by LiMa -->
+		<PackageReference Update="Microsoft.Maui.Controls" Version="10.0.41" />
+	</ItemGroup>
 </Project>

@@ -14,8 +14,8 @@ global using NativePlatformView = global::Microsoft.UI.Xaml.FrameworkElement;
 global using NativePlatformImageView = global::Microsoft.UI.Xaml.Controls.Image;
 global using NativePlatformImage = global::Microsoft.UI.Xaml.Media.Imaging.WriteableBitmap;
 #else
-global using NativePlatformCameraPreviewView = ZXing.Net.Maui.NativePlatformCameraPreviewView;
-global using NativePlatformView = ZXing.Net.Maui.NativePlatformView;
-global using NativePlatformImageView = ZXing.Net.Maui.NativePlatformImageView;
-global using NativePlatformImage = ZXing.Net.Maui.NativePlatformImage;
+global using NativePlatformCameraPreviewView = global::Gtk.Widget;
+global using NativePlatformView = global::Gtk.Widget;
+global using NativePlatformImageView = global::Gtk.Picture;
+global using NativePlatformImage = global::GdkPixbuf.Pixbuf;
 #endif

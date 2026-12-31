@@ -13,13 +13,13 @@ namespace ZXing.Net.Maui
     {
         /// <summary>
         /// Gets a value indicating whether barcode scanning is supported on this device.
-        /// Returns false for the .NET fallback as camera preview is not supported on this platform.
+        /// Returns false on GTK, where only barcode generation and still-image decoding are supported.
         /// </summary>
         public static partial bool IsSupported => false;
 
         public NativePlatformCameraPreviewView CreateNativeView()
         {
-            return new NativePlatformCameraPreviewView();
+            return Gtk.Box.New(Gtk.Orientation.Vertical, 0);
         }
 
         public void Connect()
