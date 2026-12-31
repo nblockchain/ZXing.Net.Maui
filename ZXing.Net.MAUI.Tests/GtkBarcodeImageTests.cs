@@ -4,6 +4,7 @@ using MauiBarcodeFormat = ZXing.Net.Maui.BarcodeFormat;
 
 namespace ZXing.Net.MAUI.Tests;
 
+[Collection("GTK")]
 public class GtkBarcodeImageTests
 {
 	const string Value = "HELLO-GTK";
