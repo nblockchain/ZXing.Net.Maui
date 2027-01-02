@@ -119,6 +119,16 @@ namespace ZXing.Net.Maui
 		}
 
 		public static void MapUpdateBarcode(BarcodeGeneratorViewHandler handler, IBarcodeGeneratorView barcodeGeneratorView)
-			=> handler.UpdateBarcode();
+		{
+#if GTK
+			// Let Gtk.Picture measure the barcode at its natural aspect ratio, not
+			// the size previously allocated to an empty (or different) barcode.
+			handler.desiredSize = Size.Zero;
+#endif
+			handler.UpdateBarcode();
+#if GTK
+			barcodeGeneratorView.InvalidateMeasure();
+#endif
+		}
 	}
 }

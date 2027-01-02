@@ -42,6 +42,48 @@ public class GtkViewHandlerTests
 	}
 
 	[GtkFact]
+	public void BarcodeAssignedAfterLayoutGetsItsNaturalHeight()
+	{
+		using var app = CreateApp();
+		var view = new BarcodeGeneratorView { Format = MauiBarcodeFormat.QrCode, WidthRequest = 200 };
+		var stack = new VerticalStackLayout { Children = { view } };
+		var handler = stack.ToHandler(new GtkMauiContext(app.Services));
+		try
+		{
+			var panel = Assert.IsType<GtkLayoutPanel>(handler.PlatformView);
+			void Layout()
+			{
+				panel.LayoutDirty = false;
+				panel.CrossPlatformMeasure(200, 400);
+				panel.CrossPlatformArrange(new Microsoft.Maui.Graphics.Rect(0, 0, 200, 400));
+				Assert.False(panel.LayoutDirty);
+			}
+
+			Layout();
+			var emptyHeight = view.Height;
+			Assert.True(emptyHeight < view.Width);
+
+			view.Value = "HELLO-GTK";
+			Assert.True(panel.LayoutDirty);
+			Layout();
+			Assert.Equal(200, view.Width);
+			Assert.Equal(200, view.Height);
+			var picture = Assert.IsType<Gtk.Picture>(view.Handler!.PlatformView);
+			Assert.Equal(200, Assert.IsAssignableFrom<Gdk.Texture>(picture.GetPaintable()).GetHeight());
+
+			view.Value = string.Empty;
+			Assert.True(panel.LayoutDirty);
+			Layout();
+			Assert.Equal(emptyHeight, view.Height);
+		}
+		finally
+		{
+			view.Handler?.DisconnectHandler();
+			handler.DisconnectHandler();
+		}
+	}
+
+	[GtkFact]
 	public void ChangingBarcodeMarginUpdatesTheRenderedImage()
 	{
 		using var app = CreateApp();
