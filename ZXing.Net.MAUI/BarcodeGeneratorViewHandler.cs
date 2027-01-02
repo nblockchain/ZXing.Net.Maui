@@ -14,14 +14,19 @@ namespace ZXing.Net.Maui
 		Size desiredSize;
 		readonly BarcodeWriter writer;
 
-		public static PropertyMapper<IBarcodeGeneratorView, BarcodeGeneratorViewHandler> BarcodeGeneratorViewMapper = new()
+		public static PropertyMapper<IBarcodeGeneratorView, BarcodeGeneratorViewHandler> BarcodeGeneratorViewMapper =
+			CreateMapper<BarcodeGeneratorViewHandler>(MapUpdateBarcode);
+
+		internal static PropertyMapper<IBarcodeGeneratorView, THandler> CreateMapper<THandler>(
+			Action<THandler, IBarcodeGeneratorView> update, params IPropertyMapper[] chained)
+			where THandler : IElementHandler => new(chained)
 		{
-			[nameof(IBarcodeGeneratorView.Format)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.Value)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.ForegroundColor)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.BackgroundColor)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.Margin)] = MapUpdateBarcode,
-			[nameof(IBarcodeGeneratorView.CharacterSet)] = MapUpdateBarcode,
+			[nameof(IBarcodeGeneratorView.Format)] = update,
+			[nameof(IBarcodeGeneratorView.Value)] = update,
+			[nameof(IBarcodeGeneratorView.ForegroundColor)] = update,
+			[nameof(IBarcodeGeneratorView.BackgroundColor)] = update,
+			[nameof(IBarcodeGeneratorView.BarcodeMargin)] = update,
+			[nameof(IBarcodeGeneratorView.CharacterSet)] = update,
 		};
 
 		public BarcodeGeneratorViewHandler() : base(BarcodeGeneratorViewMapper)
@@ -69,24 +74,27 @@ namespace ZXing.Net.Maui
 			UpdateBarcode();
 		}
 
-		void UpdateBarcode()
+		internal static NativePlatformImage? RenderBarcode(BarcodeWriter writer, IBarcodeGeneratorView view, Size desiredSize)
 		{
-			writer.Format = VirtualView.Format.ToZXingList().FirstOrDefault();
+			writer.Format = view.Format.ToZXingList().FirstOrDefault();
 			writer.Options.Width = (int)desiredSize.Width;
 			writer.Options.Height = (int)desiredSize.Height;
-			writer.Options.Margin = VirtualView.BarcodeMargin;
-			writer.ForegroundColor = VirtualView.ForegroundColor;
-			writer.BackgroundColor = VirtualView.BackgroundColor;
+			writer.Options.Margin = view.BarcodeMargin;
+			writer.ForegroundColor = view.ForegroundColor;
+			writer.BackgroundColor = view.BackgroundColor;
 
-			// Set character encoding hint
-			if (!string.IsNullOrEmpty(VirtualView.CharacterSet))
-			{
-				writer.Options.Hints[EncodeHintType.CHARACTER_SET] = VirtualView.CharacterSet;
-			}
+			if (string.IsNullOrEmpty(view.CharacterSet))
+				writer.Options.Hints.Remove(EncodeHintType.CHARACTER_SET);
+			else
+				writer.Options.Hints[EncodeHintType.CHARACTER_SET] = view.CharacterSet;
 
-			NativePlatformImage? image = null;
-			if (!string.IsNullOrEmpty(VirtualView.Value))
-				image = writer.Write(VirtualView.Value);
+			// Independent bindings can supply the value before the format.
+			return writer.Format == default || string.IsNullOrEmpty(view.Value) ? null : writer.Write(view.Value);
+		}
+
+		void UpdateBarcode()
+		{
+			var image = RenderBarcode(writer, VirtualView, desiredSize);
 
 #if IOS || MACCATALYST
 			PlatformView.Image = image;

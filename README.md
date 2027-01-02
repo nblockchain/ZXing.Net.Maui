@@ -8,6 +8,8 @@ The successor to ZXing.Net.Mobile: barcode scanning and generation for .NET MAUI
 
 ### Install ZXing.Net.MAUI
 
+For Linux, follow the [GTK4 setup](#linux-gtk4) instead of the two steps below.
+
 1. Install [ZXing.Net.Maui.Controls](https://www.nuget.org/packages/ZXing.Net.Maui.Controls) NuGet package on your .NET MAUI application
 
 1. Make sure to initialize the plugin first in your `MauiProgram.cs`, see below
@@ -72,6 +74,25 @@ Make sure that you enter a clear and valid reason for your app to access the cam
 
 Windows is not supported at this time for barcode scanning. You can however use the barcode generation. No extra permissions are required for that.
 
+#### Linux (GTK4)
+
+In your `net10.0` Linux app project, reference **`ZXing.Net.MAUI.Gtk4`** and [Microsoft.Maui.Platforms.Linux.Gtk4](https://www.nuget.org/packages/Microsoft.Maui.Platforms.Linux.Gtk4). The add-on brings in the existing `ZXing.Net.Maui.Controls` package, so shared views and XAML do not change. Keep both GTK4 references in the Linux project: the core and Controls packages alone do not pull in GTK or GirCore.
+
+Use `UseBarcodeReaderGtk4()` **instead of** `UseBarcodeReader()` in the Linux app:
+
+```csharp
+using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
+using ZXing.Net.Maui.Gtk4;
+
+builder
+    .UseMauiAppLinuxGtk4<App>()
+    .UseBarcodeReaderGtk4();
+```
+
+This registers `BarcodeGeneratorView`, image generation and still-image decoding. Camera scanning is not supported: `BarcodeScanning.IsSupported` returns `false`, both camera views stay empty and no camera permission is requested.
+
+For **headless** generation or decoding, reference `ZXing.Net.MAUI.Gtk4` and call `GtkBarcodeImages.Register()` once at startup. Register before calling `BarcodeGenerator` or `BarcodeReader` and before creating any `BarcodeWriter` instances. This requires the native GdkPixbuf library, but not a display or a running MAUI application. `UseBarcodeReaderGtk4()` already does this for MAUI apps.
+
 For more information on permissions, see the [Microsoft Docs](https://docs.microsoft.com/dotnet/maui/platform-integration/appmodel/permissions).
 
 ### Using ZXing.Net.Maui
@@ -117,7 +138,7 @@ cameraBarcodeReaderView.Options = new BarcodeReaderOptions
 
 ### Decode barcodes from image files or streams
 
-Still-image decoding is available on Android, iOS, MacCatalyst, and Windows without starting the camera. The same `BarcodeReaderOptions` used by the camera reader also apply to image streams.
+Still-image decoding is available on Android, iOS, MacCatalyst, Windows, and Linux (GTK) without starting the camera. The same `BarcodeReaderOptions` used by the camera reader also apply to image streams.
 
 ```csharp
 using ZXing.Net.Maui;
@@ -139,7 +160,7 @@ foreach (var result in results ?? [])
 
 You can also decode directly from a file path with `BarcodeReader.DecodeFromFileAsync(...)`.
 
-EXIF orientation is respected before decoding when the platform image APIs expose it. The neutral `net10.0` target does not include a platform image decoder, so stream decoding there throws `PlatformNotSupportedException`.
+EXIF orientation is respected before decoding when the platform image APIs expose it. On plain `net10.0`, image generation, export and stream decoding throw `PlatformNotSupportedException` unless you register a backend such as [GTK4 on Linux](#linux-gtk4).
 
 Toggle Torch
 ```csharp
@@ -201,7 +222,7 @@ protected void BarcodesDetected(object sender, BarcodeDetectionEventArgs e)
   ForegroundColor="DarkBlue"
   Value="https://dotnet.microsoft.com"
   Format="QrCode"
-  Margin="3" />
+  BarcodeMargin="3" />
 ```
 
 ### Programmatic Barcode Image Export
@@ -239,7 +260,18 @@ await BarcodeGenerator.WriteToStreamAsync(
   });
 ```
 
-`BarcodeGenerator.Generate(...)` and `GenerateAsync(...)` return the platform-native image type (`Bitmap` on Android, `UIImage` on iOS/MacCatalyst, and `WriteableBitmap` on Windows) if your app needs to display or process it directly. Image generation and writing are supported on Android, iOS, MacCatalyst, and Windows; the plain `net10.0` target throws `PlatformNotSupportedException` because it has no platform image encoder.
+`BarcodeGenerator.Generate(...)` and `GenerateAsync(...)` return the platform-native image type on Android (`Bitmap`), iOS/MacCatalyst (`UIImage`) and Windows (`WriteableBitmap`).
+
+On Linux, the returned `NativePlatformImage` holds managed pixels and needs no disposal. Each call to `ToPixbuf()` creates a new `GdkPixbuf.Pixbuf` that you must dispose. `WriteToStreamAsync` and `WriteToFileAsync` handle this for you.
+
+```csharp
+using ZXing.Net.Maui;
+using ZXing.Net.Maui.Gtk4;
+
+GtkBarcodeImages.Register(); // Omit this if the app uses UseBarcodeReaderGtk4().
+var image = BarcodeGenerator.Generate("https://dotnet.microsoft.com");
+using var pixbuf = image.ToPixbuf();
+```
 
 ### Character Encoding
 

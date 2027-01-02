@@ -13,14 +13,15 @@ namespace ZXing.Net.Maui
 		{
 			ArgumentException.ThrowIfNullOrEmpty(value);
 
-#if ANDROID || IOS || MACCATALYST || WINDOWS
+#if !(ANDROID || IOS || MACCATALYST || WINDOWS)
+			if (BarcodeImageBackend.Current is null)
+				throw new PlatformNotSupportedException("Barcode image generation requires Android, iOS, MacCatalyst, Windows, or a registered image backend.");
+#endif
+
 			var generatorOptions = options ?? BarcodeGeneratorOptions.Default;
 			var writer = CreateWriter(generatorOptions);
 
 			return writer.Write(value);
-#else
-			throw new PlatformNotSupportedException("Barcode image generation requires Android, iOS, MacCatalyst, or Windows.");
-#endif
 		}
 
 		public static Task<NativePlatformImage> GenerateAsync(
