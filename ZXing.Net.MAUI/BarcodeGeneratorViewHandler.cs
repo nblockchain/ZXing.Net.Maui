@@ -95,11 +95,10 @@ namespace ZXing.Net.Maui
 			writer.ForegroundColor = VirtualView.ForegroundColor;
 			writer.BackgroundColor = VirtualView.BackgroundColor;
 
-			// Set character encoding hint
-			if (!string.IsNullOrEmpty(VirtualView.CharacterSet))
-			{
+			if (string.IsNullOrEmpty(VirtualView.CharacterSet))
+				writer.Options.Hints.Remove(EncodeHintType.CHARACTER_SET);
+			else
 				writer.Options.Hints[EncodeHintType.CHARACTER_SET] = VirtualView.CharacterSet;
-			}
 
 			NativePlatformImage? image = null;
 			if (!string.IsNullOrEmpty(VirtualView.Value))
