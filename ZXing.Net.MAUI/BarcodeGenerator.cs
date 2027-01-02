@@ -13,6 +13,11 @@ namespace ZXing.Net.Maui
 		{
 			ArgumentException.ThrowIfNullOrEmpty(value);
 
+#if !(ANDROID || IOS || MACCATALYST || WINDOWS)
+			// Fail before ZXing encodes the value if no image backend is registered.
+			_ = BarcodeImageBackend.Current;
+#endif
+
 			var generatorOptions = options ?? BarcodeGeneratorOptions.Default;
 			var writer = CreateWriter(generatorOptions);
 
