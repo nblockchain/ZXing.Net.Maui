@@ -14,8 +14,8 @@ namespace ZXing.Net.Maui
 			ArgumentException.ThrowIfNullOrEmpty(value);
 
 #if !(ANDROID || IOS || MACCATALYST || WINDOWS)
-			// Fail before ZXing encodes the value if no image backend is registered.
-			_ = BarcodeImageBackend.Current;
+			if (BarcodeImageBackend.Current is null)
+				throw new PlatformNotSupportedException("Barcode image generation requires Android, iOS, MacCatalyst, Windows, or a registered image backend.");
 #endif
 
 			var generatorOptions = options ?? BarcodeGeneratorOptions.Default;

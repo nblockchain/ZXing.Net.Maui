@@ -91,7 +91,7 @@ builder
 
 This registers `BarcodeGeneratorView`, image generation and still-image decoding. Camera scanning is not supported: `BarcodeScanning.IsSupported` returns `false`, both camera views stay empty and no camera permission is requested.
 
-For **headless** generation or decoding, reference `ZXing.Net.MAUI.Gtk4` and call `GtkBarcodeImages.Register()` once before using `BarcodeGenerator` or `BarcodeReader`. This requires the native GdkPixbuf library, but not a display or a running MAUI application. `UseBarcodeReaderGtk4()` already does this for MAUI apps.
+For **headless** generation or decoding, reference `ZXing.Net.MAUI.Gtk4` and call `GtkBarcodeImages.Register()` once at startup. Register before calling `BarcodeGenerator` or `BarcodeReader` and before creating any `BarcodeWriter` instances. This requires the native GdkPixbuf library, but not a display or a running MAUI application. `UseBarcodeReaderGtk4()` already does this for MAUI apps.
 
 For more information on permissions, see the [Microsoft Docs](https://docs.microsoft.com/dotnet/maui/platform-integration/appmodel/permissions).
 
@@ -160,7 +160,7 @@ foreach (var result in results ?? [])
 
 You can also decode directly from a file path with `BarcodeReader.DecodeFromFileAsync(...)`.
 
-EXIF orientation is respected before decoding when the platform image APIs expose it. On plain `net10.0`, image operations require a registered backend such as [GTK4 on Linux](#linux-gtk4).
+EXIF orientation is respected before decoding when the platform image APIs expose it. On plain `net10.0`, image generation, export and stream decoding throw `PlatformNotSupportedException` unless you register a backend such as [GTK4 on Linux](#linux-gtk4).
 
 Toggle Torch
 ```csharp

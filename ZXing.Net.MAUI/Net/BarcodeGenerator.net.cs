@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +12,7 @@ namespace ZXing.Net.Maui
 			Stream stream,
 			BarcodeImageOptions options,
 			CancellationToken cancellationToken)
-			=> BarcodeImageBackend.Current.WriteToStreamAsync(image, stream, options, cancellationToken);
+			=> BarcodeImageBackend.Current?.WriteToStreamAsync(image, stream, options, cancellationToken)
+				?? throw new PlatformNotSupportedException("Barcode image writing requires Android, iOS, MacCatalyst, Windows, or a registered image backend.");
 	}
 }

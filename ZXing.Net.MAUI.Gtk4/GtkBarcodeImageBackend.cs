@@ -1,13 +1,15 @@
 using Microsoft.Maui.Graphics;
 using ZXing.Common;
 
+#nullable enable
+
 namespace ZXing.Net.Maui.Gtk4
 {
 	internal sealed partial class GtkBarcodeImageBackend : BarcodeImageBackend
 	{
 		const int BytesPerPixel = 4;
 
-		public override NativePlatformImage Render(BitMatrix matrix, Color foreground, Color background)
+		public override NativePlatformImage Render(BitMatrix matrix, Color? foreground, Color? background)
 		{
 			var width = matrix.Width;
 			var height = matrix.Height;
