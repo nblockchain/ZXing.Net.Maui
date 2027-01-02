@@ -107,6 +107,31 @@ public class GtkViewHandlerTests
 		}
 	}
 
+	[GtkFact]
+	public void BarcodeWaitsForFormatWhenValueIsAssignedFirst()
+	{
+		using var app = CreateApp();
+		var view = new BarcodeGeneratorView { Value = "HELLO-GTK" };
+		var handler = view.ToHandler(new GtkMauiContext(app.Services));
+		try
+		{
+			var picture = Assert.IsType<Gtk.Picture>(handler.PlatformView);
+			Assert.Null(picture.GetPaintable());
+
+			view.Format = MauiBarcodeFormat.QrCode;
+			var barcode = DecodeBarcode(view);
+			Assert.Equal(MauiBarcodeFormat.QrCode, barcode.Format);
+			Assert.Equal(view.Value, barcode.Value);
+
+			view.ClearValue(BarcodeGeneratorView.FormatProperty);
+			Assert.Null(picture.GetPaintable());
+		}
+		finally
+		{
+			handler.DisconnectHandler();
+		}
+	}
+
 	static BarcodeResult DecodeBarcode(BarcodeGeneratorView view)
 	{
 		view.Handler!.PlatformArrange(new Microsoft.Maui.Graphics.Rect(0, 0, 200, 200));

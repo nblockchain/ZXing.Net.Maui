@@ -100,8 +100,9 @@ namespace ZXing.Net.Maui
 			else
 				writer.Options.Hints[EncodeHintType.CHARACTER_SET] = VirtualView.CharacterSet;
 
+			// Independent bindings can supply the value before the format.
 			NativePlatformImage? image = null;
-			if (!string.IsNullOrEmpty(VirtualView.Value))
+			if (writer.Format != default && !string.IsNullOrEmpty(VirtualView.Value))
 				image = writer.Write(VirtualView.Value);
 
 #if IOS || MACCATALYST
